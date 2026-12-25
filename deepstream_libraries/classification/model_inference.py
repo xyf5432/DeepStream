@@ -15,6 +15,7 @@
 
 # Bring the commons folder from the samples directory into our path so that
 # we can import modules from it.
+import inspect
 import os
 import sys
 import logging
@@ -177,6 +178,11 @@ class ClassificationTensorRT:
                         ).cuda(self.device_id)
 
                         # Generate an ONNX model using the PyTorch's onnx export.
+                        export_kwargs = (
+                            {"dynamo": False}
+                            if "dynamo" in inspect.signature(torch.onnx.export).parameters
+                            else {}
+                        )
                         torch.onnx.export(
                             pyt_model,
                             args=dummy_x_in,
@@ -190,6 +196,7 @@ class ClassificationTensorRT:
                                 "input": {0: "batch_size"},
                                 "output": {0: "batch_size"},
                             },
+                            **export_kwargs,
                         )
 
                         # Remove the tensors and model after this.
